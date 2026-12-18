@@ -5,11 +5,13 @@ from pathlib import Path
 
 from google import genai
 from google.genai import types
-import psycopg
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.tools import tool
+from langchain.agents import create_agent
 from pgvector import Vector
+import psycopg
 from pgvector.psycopg import register_vector
 from langchain_google_genai import ChatGoogleGenerativeAI
-
 from dotenv import load_dotenv
 
 
@@ -101,10 +103,19 @@ def get_context(question: str):
 
 def answer(question: str, llm: ChatGoogleGenerativeAI):
     context = get_context(question)
-    return llm.invoke([
+
+    prompt = ChatPromptTemplate.from_messages([
         ("system", SYSTEM_PROMPT),
-        ("human", f"Контекст: {context}. Вопрос: {question}")
-    ]).text
+        ("human", "Контекст: {context}. Вопрос: {question}")
+    ])
+
+    chain = prompt | llm
+    return chain.invoke({"context": context, "question": question}).text
+
+@tool
+def search_base(question: str):
+    """Ищет дополнительный контекст о проекте исходя из вопроса."""
+    return get_context(question)
 
 
 
@@ -114,9 +125,15 @@ def main():
         print("Документы проиндексированы")
         return
 
-    llm = ChatGoogleGenerativeAI(
-        model=CHAT_MODEL, api_key=os.environ["GEMINI_API_KEY"]
-    )
+    
+
+    if "agent" in sys.argv:
+        agent = create_agent(
+            model=llm,
+            tools=[search_base],
+            system_prompt=SYSTEM_PROMPT + \
+            "\nПеред ответом пользователю о проекте найди дополнительную инфу через search_base"
+        ) 
     
     while True:
         question = input("Введите вопрос: ")
@@ -126,6 +143,16 @@ def main():
                 print(f"ID: {id} | Distance: {distance:.4f}")
                 print(content)
                 print("---------------------")
+
+        if "agent" in sys.argv:
+            result = agent.invoke({"messages": [
+                {"role": "user", "content": question}
+            
+            ]})
+            
+            print(result)
+            #print(result["messages"][-1].text)
+
         else:
             print(answer(question, llm))
 
