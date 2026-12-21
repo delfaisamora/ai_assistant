@@ -16,9 +16,10 @@ def search_chunks(db: Session, vector: list[float], top_k: int = 3):
 def add_chunks(db: Session, texts: list[str], vectors: list[list[float]]):
     new_chunks = [
         Chunk(content=text, embedding=vector) 
-        for text, vector in zip[tuple[str, list[float]]](texts, vectors)
+        for text, vector in zip(texts, vectors)
     ]
     db.add_all(new_chunks)
-        
+
+# for text, vector in zip[tuple[str, list[float]]](texts, vectors)
 
 
