@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_core.language_models import BaseChatModel
 from sqlalchemy.orm import Session
 
 from app.ai.llm import get_llm
@@ -17,7 +17,7 @@ router = APIRouter()
 @router.post("/ask")
 def ask(
     payload: ChatRequest,
-    llm: Annotated[ChatGoogleGenerativeAI, Depends(get_llm)],
+    llm: Annotated[BaseChatModel, Depends(get_llm)],
     db: Annotated[Session, Depends(get_db)] 
 ):
     return ChatResponse(answer=answer(db, payload.question, llm))
