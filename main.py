@@ -124,8 +124,14 @@ def main():
         print("Документы проиндексированы")
         return
 
-    
 
+    llm = ChatGoogleGenerativeAI(
+        model=CHAT_MODEL,
+        api_key=os.environ["GEMINI_API_KEY"],
+        #timeout=20,
+        #max_retries=0,
+    )
+    
     if "agent" in sys.argv:
         agent = create_agent(
             model=llm,
