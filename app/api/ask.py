@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.ai.agent import build_agent
 from app.ai.llm import get_llm
 from app.db.session import get_db
-from app.schemas.ask import ChatRequest, ChatResponse
+from app.schemas.ask import Agent_request, ChatRequest, ChatResponse
 from app.services.chat import answer
 
 
@@ -26,13 +26,18 @@ def ask(
 
 @router.post("/agent")
 def ask_agent(
-    payload: ChatRequest,
+    payload: Agent_request,
     llm: Annotated[BaseChatModel, Depends(get_llm)]
 ):
     agent = build_agent(llm)
 
-    results = agent.invoke({
-        "messages": [("human", payload.question)]
-    })
+    results = agent.invoke(
+        {"messages": [("human", payload.question)]},
+        config={
+            "configurable": {
+                "thread_id": payload.thread_id
+            }
+        }
+    )
 
     return ChatResponse(answer=results["messages"][-1].text)
